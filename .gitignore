@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+*.pyc
+.env
+.pytest_cache/
+/.idea/
+/.vscode/
+*.egg-info/
+*** End

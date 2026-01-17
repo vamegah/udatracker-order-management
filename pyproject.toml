@@ -1,0 +1,15 @@
+[project]
+name = "udatracker-order-management"
+version = "0.1.0"
+description = "Udatracker Order Management System"
+requires-python = ">=3.9"
+
+[tool.poetry]
+name = "udatracker-order-management"
+version = "0.1.0"
+description = "Udatracker Order Management System"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+*** End

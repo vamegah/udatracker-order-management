@@ -1,0 +1,6 @@
+-r base.txt
+pytest-cov
+black
+isort
+mypy
+*** End
