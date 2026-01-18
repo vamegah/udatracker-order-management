@@ -7,7 +7,7 @@ from typing import List, Optional, Dict, Any
 import uuid
 
 from udatracker.domain.models.base import BaseModel
-from src.udatracker.domain.exceptions import CustomerValidationError
+from udatracker.domain.exceptions import CustomerValidationError
 
 
 class Customer(BaseModel):
@@ -16,8 +16,9 @@ class Customer(BaseModel):
     # Email validation regex
     EMAIL_REGEX = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
 
-    # Phone validation regex (supports international and local formats)
-    PHONE_REGEX = r"^(\+\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}$"
+    # Phone validation regex (supports a variety of international and local formats)
+    # Accepts optional country code and flexible grouping of digits and separators.
+    PHONE_REGEX = r"^(\+\d{1,3}[-.\s]?)?[\d\s().-]{7,20}$"
 
     def __init__(
         self,
