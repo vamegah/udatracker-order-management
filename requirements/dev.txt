@@ -3,4 +3,3 @@ pytest-cov
 black
 isort
 mypy
-*** End

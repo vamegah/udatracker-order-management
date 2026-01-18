@@ -1,8 +1,110 @@
 version: '3.8'
+
 services:
-  web:
-    build: .
+  udatracker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     ports:
-      - "8000:8000"
+      - "5000:5000"
     environment:
-      - DATABASE_URL=sqlite:///./udatracker.db
+      - FLASK_ENV=development
+      - DATABASE_URL=sqlite:///data/udatracker.db
+      - SECRET_KEY=dev-secret-key-change-in-production
+    volumes:
+      - udatracker_data:/app/data
+      - udatracker_logs:/app/logs
+      - ../src:/app/src:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - udatracker-network
+
+  # PostgreSQL database (optional alternative to SQLite)
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=udatracker
+      - POSTGRES_USER=udatracker
+      - POSTGRES_PASSWORD=udatracker123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - udatracker-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U udatracker"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for caching (optional)
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - udatracker-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Monitoring with Prometheus and Grafana
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/console_templates'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    networks:
+      - udatracker-network
+
+  grafana:
+    image: grafana/grafana:latest
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    ports:
+      - "3000:3000"
+    networks:
+      - udatracker-network
+
+  # API documentation
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    ports:
+      - "8080:8080"
+    environment:
+      - API_URL=/openapi.json
+    volumes:
+      - ../docs/openapi.json:/usr/share/nginx/html/openapi.json:ro
+    networks:
+      - udatracker-network
+
+networks:
+  udatracker-network:
+    driver: bridge
+
+volumes:
+  udatracker_data:
+  udatracker_logs:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:

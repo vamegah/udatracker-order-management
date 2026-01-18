@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  udatracker:
+    image: ${DOCKER_IMAGE:-udatracker:staging-latest}
+    ports:
+      - "5001:5000"
+    environment:
+      - FLASK_ENV=staging
+      - DATABASE_URL=sqlite:///data/udatracker_staging.db
+      - SECRET_KEY=${STAGING_SECRET_KEY:-staging-secret-key}
+      - ENABLE_METRICS=true
+      - LOG_LEVEL=INFO
+    volumes:
+      - staging_data:/app/data
+      - staging_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - staging-network
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=udatracker_staging
+      - POSTGRES_USER=udatracker
+      - POSTGRES_PASSWORD=udatracker123
+    volumes:
+      - postgres_staging_data:/var/lib/postgresql/data
+    networks:
+      - staging-network
+
+volumes:
+  staging_data:
+  staging_logs:
+  postgres_staging_data:
+
+networks:
+  staging-network:
+    driver: bridge
